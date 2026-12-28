@@ -23,8 +23,8 @@ jobs:
         env:
           HTTP_PROXY: ""
           HTTPS_PROXY: ""
-          http_proxy: ""
-          https_proxy: ""
+        
+        
         run: |
           mkdir -p SPEEDER_BOOST_videos
           python3 - << 'PY'
