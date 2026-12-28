@@ -1,0 +1,75 @@
+name: Download SPEEDER BOOST test-hit videos
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/download-boost.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install yt-dlp and ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg zip
+          python3 -m pip install -q -U yt-dlp
+
+      - name: Download 11 official videos
+        env:
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          http_proxy: ""
+          https_proxy: ""
+        run: |
+          mkdir -p SPEEDER_BOOST_videos
+          python3 - << 'PY'
+          import subprocess, sys
+          videos = [
+              ("01", "yvyzIDbWLdU", "Sugawara_Daichi"),
+              ("02", "l8bHhrv522E", "Jack_Takahashi"),
+              ("03", "jG8nXtEjsVc", "Miura_Mayu"),
+              ("04", "tTmYIxaGt3U", "Sugawara_and_Takahashi"),
+              ("05", "CauWamxNFS8", "Sugawara_and_Miura"),
+              ("06", "0Vg1VfKnS74", "Kanamata_and_Tajima"),
+              ("07", "-qpnGgkkfpo", "Kanamata_Yoshinori"),
+              ("08", "AhVc0aSSQPY", "Tajima_Motoharu"),
+              ("09", "uUvDmGSEZ1Y", "Suzuki_Mao"),
+              ("10", "KOkMSAJ8LSo", "Yoshida_Satoshi"),
+              ("11", "n2IsXbKEIh4", "Ogura_Hayato"),
+          ]
+          fmt = "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best"
+          failed = []
+          for num, vid, label in videos:
+              out = f"SPEEDER_BOOST_videos/{num}_{label}.%(ext)s"
+              cmd = [sys.executable, "-m", "yt_dlp", "-i", "-f", fmt,
+                     "--merge-output-format", "mp4", "--no-part",
+                     "--retries", "3", "--socket-timeout", "30",
+                     "-o", out, f"https://www.youtube.com/watch?v={vid}"]
+              print(f"=== [{num}/11] {label} ({vid}) ===", flush=True)
+              r = subprocess.run(cmd)
+              if r.returncode != 0:
+                  failed.append((num, vid, label))
+          with open("download_report.txt", "w", encoding="utf-8") as f:
+              f.write(f"total=11 ok={11 - len(failed)} failed={len(failed)}\n")
+              for num, vid, label in failed:
+                  f.write(f"FAILED {num} {vid} {label}\n")
+          print("REPORT:", 11 - len(failed), "/ 11 succeeded; failed:", failed, flush=True)
+          PY
+
+      - name: Package zip
+        run: zip -r SPEEDER_BOOST_videos.zip SPEEDER_BOOST_videos download_report.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: speeder-boost-videos
+          name: SPEEDER BOOST test-hit videos (11)
+          files: SPEEDER_BOOST_videos.zip
+          allow_updates: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
