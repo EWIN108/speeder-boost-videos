@@ -20,11 +20,7 @@ jobs:
           python3 -m pip install -q -U yt-dlp
 
       - name: Download 11 official videos
-        env:
-          HTTP_PROXY: ""
-          HTTPS_PROXY: ""
-          http_proxy: ""
-          https_proxy: ""
+        env:        
         run: |
           mkdir -p SPEEDER_BOOST_videos
           python3 - << 'PY'
